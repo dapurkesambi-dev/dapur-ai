@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor Denah Dapur SPPG</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical drafting tool, calm
+   IDEA: architect's blueprint sheet on a phone
+   PICTURE: the grid sheet itself, filling the screen
+   COLOUR and TYPE: blueprint navy with white lines, amber doors, zone tints; Instrument Sans
+   LAYOUT: tool bar, sheet, side panel for names, export */
+:root{color-scheme:dark;--bg:#191919;--ink:#faf9f5;--mute:#c2c0b6;--card:#252525;--line:#303030;--acc:#d97757;--bp:#141413}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Calibri,Carlito,"Segoe UI",system-ui,sans-serif}
+.band{padding:clamp(16px,3vw,36px) max(4vw,12px);max-width:1200px;margin:auto}
+h1{font:700 clamp(26px,5vw,40px)/1.05 Calibri,Carlito,"Segoe UI",sans-serif;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+button,select,input{font:600 15px Calibri,Carlito,"Segoe UI",sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+button{cursor:pointer}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.sheet{overflow:auto;scrollbar-gutter:stable;border-radius:14px;background:var(--bp);max-height:72vh;border:1px solid var(--line)}
+svg{display:block;touch-action:none;user-select:none}
+.sheet.pan svg{touch-action:auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}
+.panel h2{font-size:17px;margin:0}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1 1 120px}
+label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+textarea{width:100%;min-height:120px;font:12px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px}
+.list{display:grid;gap:4px;max-height:220px;overflow:auto}
+.list div{display:flex;justify-content:space-between;gap:6px;font-size:14px;padding:4px 6px;border-radius:6px;background:light-dark(#f0f2f8,#252525)}
+.list i{font-style:normal;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style></head><body>
+<div class="band">
+<h1>Editor Denah Dapur SPPG</h1>
+<p class="sub">Kanvas sudah seukuran gedung SPPG (±24 × 18 m, sesuai ukuran di Google Maps) dan tembok luarnya sudah tergambar. Tinggal tambahkan sekat, pintu, ruangan, dan siapa duduk di mana. Setelah selesai, tekan <b>Salin kode denah</b> lalu tempel ke sel A2 sheet <b>Denah</b> di Agen Rekap. Untuk melanjutkan denah yang sudah ada, tempel isi sel A2 ke kotak kode lalu tekan <b>📥 Muat dari kotak kode</b>.</p>
+<div class="tools" id="tools">
+ <button data-m="wall" class="on">✏️ Tembok</button>
+ <button data-m="room">▭ Ruangan</button>
+ <button data-m="door">🚪 Pintu</button>
+ <button data-m="person">👤 Orang</button>
+ <button data-m="item">🪑 Barang</button>
+ <button data-m="erase">🗑 Hapus</button>
+ <button data-m="pan">✋ Geser layar</button>
+ <button id="undo">↶ Urungkan</button>
+ <button id="zin">＋</button><button id="zout">－</button>
+</div>
+<div class="wrap">
+ <div class="sheet" id="sheet"><svg id="sv"></svg></div>
+ <div class="panel">
+  <h2 id="ptitle">Tembok</h2>
+  <p class="hint" id="phint"></p>
+  <div id="pRoom" hidden><label>Nama ruangan<input id="roomName" list="roomList" placeholder="mis. Dapur Produksi"></label>
+   <datalist id="roomList"><option>Dapur Produksi</option><option>Ruang Persiapan</option><option>Ruang Pengolahan</option><option>Ruang Pemorsian</option><option>Ruang Cuci Ompreng</option><option>Gudang Bahan Kering</option><option>Gudang Bahan Basah</option><option>Kantor Mitra</option><option>Ruang Staf BGN</option><option>Ruang Kepala SPPG</option><option>Area Distribusi</option><option>Pos Keamanan</option><option>Toilet</option><option>Musala</option></datalist></div>
+  <div id="pPerson" hidden><label>Pilih orang<select id="who"></select></label>
+   <label>Nama<input id="pNama" placeholder="mis. Pak Marta"></label>
+   <label>Peran (samakan dengan sheet Config)<input id="pPeran" list="peranList" placeholder="mis. Mitra, Chef, PJ Keamanan"></label>
+   <datalist id="peranList"><option>Kepala SPPG</option><option>Mitra</option><option>Akuntan</option><option>Ahli Gizi</option><option>Admin</option><option>Aslap</option><option>Chef</option><option>PJ Persiapan</option><option>PJ Pengolahan</option><option>PJ Pemorsian</option><option>PJ Distribusi</option><option>PJ Cuci Ompreng</option><option>PJ Keamanan</option><option>PJ Kebersihan</option><option>Supplier</option></datalist>
+   <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" id="pSimpan">💾 Simpan nama/peran</button><button type="button" id="pTambah">➕ Jadikan orang baru</button><button type="button" id="pHapus">🗑 Hapus orang ini</button></div>
+   <p class="hint">Pilih orang lalu ketuk posisinya di denah untuk menaruh/memindahkan. Untuk orang baru: isi Nama & Peran, tekan "Jadikan orang baru", lalu ketuk posisinya.</p></div>
+  <div id="pItem" hidden><label>Pilih barang<select id="what"><option>Meja</option><option>Kompor</option><option>Meja stainless</option><option>Wastafel</option><option>Kulkas / freezer</option><option>Rak</option><option>Lemari</option><option>Komputer</option><option>Printer</option><option>Tempat ompreng</option><option>Dispenser</option></select></label></div>
+  <div class="row"><label>Ukuran lahan (m)<select id="size"><option value="24x18">24 × 18 (gedung SPPG)</option><option value="20x15">20 × 15</option><option value="30x20">30 × 20</option><option value="40x30">40 × 30</option><option value="60x40">60 × 40</option></select></label></div>
+  <h2>Yang sudah ditaruh</h2>
+  <div class="list" id="list"></div>
+  <button class="acc" id="copy">📋 Salin kode denah</button>
+  <textarea id="out" aria-label="Kode denah" placeholder="Kode denah"></textarea>
+  <button id="rec">Muat denah yang dipakai (Kesambi)</button>
+  <button id="impor">📥 Muat dari kotak kode</button>
+  <label>Tempel kode denah untuk dibuka<textarea id="inp" placeholder="Tempel kode di sini"></textarea></label><button id="imp">Buka kode denah</button>
+  <button id="clear">Mulai dari kosong</button>
+ </div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const BARU=[];const PEOPLE=[['Anton','Kepala SPPG','BGN'],['Elian','Akuntan','BGN'],['Sobirin','Ahli Gizi','BGN'],['Pak Martha','Mitra','Mitra'],['Salsabila','Admin','Mitra'],['Amrulloh','Aslap','Mitra'],
+ ['Joko','Chef','Mitra'],['Chandra','PJ Persiapan','Mitra'],['Rina','PJ Pengolahan','Mitra'],['Kris','PJ Pemorsian','Mitra'],['Ahmad','PJ Distribusi','Mitra'],['Riza','PJ Cuci Ompreng','Mitra'],['Satori','PJ Keamanan','Mitra'],['Wati','PJ Kebersihan','Mitra'],['PIC PM','PIC PM','Mitra'],['Supplier','Supplier','Mitra']];
+const TINT=['#d9775744','#788c5d44','#6a9bcc44','#c2c0b633','#d9775728','#788c5d2c','#6a9bcc2c'];
+const sv=document.getElementById('sv'),sheet=document.getElementById('sheet');
+const OUTER=()=>[{x1:0,y1:0,x2:24,y2:0},{x1:24,y1:0,x2:24,y2:18},{x1:24,y1:18,x2:0,y2:18},{x1:0,y1:18,x2:0,y2:0}];
+const REC={"w":24,"h":18,"walls":[{"x1":0,"y1":0,"x2":24,"y2":0},{"x1":24,"y1":0,"x2":24,"y2":18},{"x1":24,"y1":18,"x2":0,"y2":18},{"x1":0,"y1":18,"x2":0,"y2":0},{"x1":4,"y1":0,"x2":4,"y2":4},{"x1":8,"y1":0,"x2":8,"y2":8},{"x1":0,"y1":4,"x2":8,"y2":4},{"x1":0,"y1":8,"x2":13,"y2":8},{"x1":13,"y1":0,"x2":13,"y2":18},{"x1":3,"y1":8,"x2":3,"y2":11},{"x1":0,"y1":11,"x2":6,"y2":11},{"x1":6,"y1":8,"x2":6,"y2":18},{"x1":6,"y1":12,"x2":13,"y2":12},{"x1":13,"y1":8,"x2":20,"y2":8},{"x1":20,"y1":0,"x2":20,"y2":18},{"x1":20,"y1":5,"x2":24,"y2":5},{"x1":22,"y1":5,"x2":22,"y2":12},{"x1":20,"y1":12,"x2":24,"y2":12}],"doors":[{"x1":1.5,"y1":4,"x2":2.5,"y2":4},{"x1":5.5,"y1":4,"x2":6.5,"y2":4},{"x1":8,"y1":5.5,"x2":8,"y2":6.5},{"x1":4,"y1":8,"x2":5,"y2":8},{"x1":0.75,"y1":8,"x2":1.75,"y2":8},{"x1":0,"y1":13,"x2":0,"y2":16},{"x1":6,"y1":9,"x2":6,"y2":11},{"x1":6,"y1":14,"x2":6,"y2":16},{"x1":11,"y1":12,"x2":12,"y2":12},{"x1":0,"y1":5,"x2":0,"y2":7},{"x1":13,"y1":14,"x2":13,"y2":16},{"x1":16,"y1":8,"x2":18,"y2":8},{"x1":21,"y1":0,"x2":23,"y2":0},{"x1":20,"y1":2,"x2":20,"y2":3.5},{"x1":20.5,"y1":5,"x2":21.5,"y2":5},{"x1":22.5,"y1":5,"x2":23.5,"y2":5},{"x1":20,"y1":6,"x2":20,"y2":7},{"x1":20,"y1":9.5,"x2":20,"y2":11},{"x1":24,"y1":14.5,"x2":24,"y2":16}],"rooms":[{"name":"Ruang Kepala SPPG","x1":0,"y1":0,"x2":4,"y2":4},{"name":"Ruang Mitra","x1":4,"y1":0,"x2":8,"y2":4},{"name":"Ruang Staf","x1":8,"y1":0,"x2":13,"y2":8},{"name":"Lobi Kantor","x1":0,"y1":4,"x2":8,"y2":8},{"name":"Pos Keamanan","x1":0,"y1":8,"x2":3,"y2":11},{"name":"Parkir & Distribusi","x1":0,"y1":11,"x2":6,"y2":18},{"name":"Ruang Pemorsian","x1":6,"y1":8,"x2":13,"y2":12},{"name":"Ruang Cuci Ompreng","x1":6,"y1":12,"x2":13,"y2":18},{"name":"Ruang Persiapan","x1":13,"y1":0,"x2":20,"y2":8},{"name":"Ruang Pengolahan","x1":13,"y1":8,"x2":20,"y2":18},{"name":"Penerimaan Bahan (Supplier)","x1":20,"y1":0,"x2":24,"y2":5},{"name":"Gudang Kering","x1":20,"y1":5,"x2":22,"y2":12},{"name":"Gudang Dingin","x1":22,"y1":5,"x2":24,"y2":12},{"name":"Ruang Ganti & Kebersihan","x1":3,"y1":8,"x2":6,"y2":11},{"name":"Toilet","x1":20,"y1":12,"x2":24,"y2":18}],"people":[{"name":"Anton","role":"Kepala SPPG","grp":"BGN","x":2,"y":2.2},{"name":"Pak Martha","role":"Mitra","grp":"Mitra","x":6,"y":2.2},{"name":"Elian","role":"Akuntan","grp":"BGN","x":9.5,"y":2.2},{"name":"Sobirin","role":"Ahli Gizi","grp":"BGN","x":11.5,"y":2.2},{"name":"Salsabila","role":"Admin","grp":"Mitra","x":9.5,"y":5},{"name":"Amrulloh","role":"Aslap","grp":"Mitra","x":11.5,"y":5},{"name":"Satori","role":"PJ Keamanan","grp":"Mitra","x":-0.6,"y":9.1},{"name":"Ahmad","role":"PJ Distribusi","grp":"Mitra","x":2.5,"y":15},{"name":"Riza","role":"PJ Cuci Ompreng","grp":"Mitra","x":9,"y":15.5},{"name":"Kris","role":"PJ Pemorsian","grp":"Mitra","x":9,"y":10.5},{"name":"Chandra","role":"PJ Persiapan","grp":"Mitra","x":16.5,"y":4.5},{"name":"Rina","role":"PJ Pengolahan","grp":"Mitra","x":15.5,"y":14},{"name":"Joko","role":"Chef","grp":"Mitra","x":18.3,"y":14},{"name":"Supplier","role":"Supplier","grp":"Mitra","x":22,"y":3},{"name":"Wati","role":"PJ Kebersihan","grp":"Mitra","x":4.5,"y":10.4}],"items":[{"name":"Loket ompreng bersih","x":9,"y":12},{"name":"Wastafel cuci tangan","x":20.8,"y":12.6},{"name":"Timbangan","x":21.2,"y":1.2}]};
+const MYPLAN={"w":24,"h":18,"walls":[{"x1":0,"y1":0,"x2":24,"y2":0},{"x1":24,"y1":0,"x2":24,"y2":18},{"x1":24,"y1":18,"x2":0,"y2":18},{"x1":0,"y1":18,"x2":0,"y2":0},{"x1":5,"y1":5,"x2":5,"y2":10},{"x1":0,"y1":10,"x2":5,"y2":10},{"x1":20,"y1":0,"x2":20,"y2":18},{"x1":5,"y1":0,"x2":5,"y2":5},{"x1":5,"y1":10,"x2":5,"y2":18},{"x1":5,"y1":4,"x2":14,"y2":4},{"x1":14,"y1":0,"x2":14,"y2":4},{"x1":5,"y1":8,"x2":11,"y2":8},{"x1":11,"y1":8,"x2":11,"y2":4},{"x1":14,"y1":4,"x2":14,"y2":8},{"x1":11,"y1":8,"x2":14,"y2":8},{"x1":0,"y1":2,"x2":5,"y2":2},{"x1":0,"y1":5,"x2":5,"y2":5},{"x1":5,"y1":13,"x2":14,"y2":13},{"x1":14,"y1":8,"x2":14,"y2":13},{"x1":14,"y1":13,"x2":14,"y2":18},{"x1":5,"y1":18,"x2":14,"y2":18},{"x1":20,"y1":9,"x2":24,"y2":9}],"doors":[{"x1":2,"y1":2,"x2":3,"y2":2},{"x1":2,"y1":5,"x2":3,"y2":5},{"x1":5,"y1":6,"x2":5,"y2":7},{"x1":5.5,"y1":13,"x2":6.5,"y2":13},{"x1":11,"y1":5.5,"x2":11,"y2":6.5},{"x1":5.5,"y1":4,"x2":6.5,"y2":4},{"x1":14,"y1":1.5,"x2":14,"y2":2.5},{"x1":14,"y1":10,"x2":14,"y2":11},{"x1":5,"y1":15,"x2":5,"y2":16},{"x1":5,"y1":11,"x2":5,"y2":12},{"x1":21.5,"y1":9,"x2":22.5,"y2":9},{"x1":20,"y1":9.5,"x2":20,"y2":10.5},{"x1":20,"y1":8.5,"x2":20,"y2":7.5}],"rooms":[{"name":"Parkir Mobil","x1":0,"y1":10,"x2":5,"y2":18},{"name":"Ruang PIC PM","x1":11,"y1":4,"x2":14,"y2":8},{"name":"Ruang Supplier","x1":5,"y1":2,"x2":0,"y2":0},{"name":"Ruang Mitra","x1":5,"y1":5,"x2":0,"y2":2},{"name":"Ruang Kepala SPPG","x1":5,"y1":10,"x2":0,"y2":5},{"name":"Ruang Staf","x1":11,"y1":8,"x2":5,"y2":4},{"name":"Ruang Persiapan","x1":14,"y1":4,"x2":5,"y2":0},{"name":"Ruang Pemorsian","x1":5,"y1":8,"x2":14,"y2":13},{"name":"Ruang Cuci Ompreng","x1":5,"y1":13,"x2":14,"y2":18},{"name":"Ruang Pengolahan","x1":14,"y1":0,"x2":20,"y2":18},{"name":"Ruang Keamanan","x1":20,"y1":0,"x2":24,"y2":9},{"name":"Ruang Kebersihan","x1":20,"y1":9,"x2":24,"y2":18}],"people":[{"name":"Anton","role":"Kepala SPPG","grp":"BGN","x":1,"y":7.5},{"name":"Pak Martha","role":"Mitra","grp":"Mitra","x":1,"y":3.5},{"name":"Joko","role":"Chef","grp":"Mitra","x":15.5,"y":16.5},{"name":"Chandra","role":"PJ Persiapan","grp":"Mitra","x":9.5,"y":1},{"name":"Rina","role":"PJ Pengolahan","grp":"Mitra","x":18,"y":16.5},{"name":"Kris","role":"PJ Pemorsian","grp":"Mitra","x":9.5,"y":9},{"name":"Elian","role":"Akuntan","grp":"BGN","x":6.5,"y":7},{"name":"Sobirin","role":"Ahli Gizi","grp":"BGN","x":8,"y":7},{"name":"Salsabila","role":"Admin","grp":"Mitra","x":9.5,"y":7},{"name":"Amrulloh","role":"Aslap","grp":"Mitra","x":8,"y":5},{"name":"Ahmad","role":"PJ Distribusi","grp":"Mitra","x":2.5,"y":12},{"name":"Riza","role":"PJ Cuci Ompreng","grp":"Mitra","x":9.5,"y":16.5},{"name":"Satori","role":"PJ Keamanan","grp":"Mitra","x":22,"y":8},{"name":"Wati","role":"PJ Kebersihan","grp":"Mitra","x":22,"y":10.5},{"name":"PIC PM","role":"PIC PM","grp":"Mitra","x":12.5,"y":6.5},{"name":"Supplier","role":"Supplier","grp":"Mitra","x":2.5,"y":1}],"items":[]};
+let st=JSON.parse(JSON.stringify(REC));
+try{const s=JSON.parse(localStorage.getItem('denah-sppg-v1')||'null');if(s&&s.walls&&(s.walls.length||s.rooms.length||s.people.length))st=s}catch(e){}
+let hist=[],mode='wall',zoom=1,drag=null;
+let baseW=0;const U=()=>Math.max(14,Math.min(40,(baseW-2)/st.w))*zoom; // px per meter
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const snap=v=>Math.round(v*2)/2;
+const save=()=>{try{localStorage.setItem('denah-sppg-v1',JSON.stringify(st))}catch(e){};out()};
+const push=()=>{hist.push(JSON.stringify(st));if(hist.length>60)hist.shift()};
+function pos(e){const r=sv.getBoundingClientRect(),u=U();return{x:snap((e.clientX-r.left)/u),y:snap((e.clientY-r.top)/u)}}
+function draw(){const u=U(),W=st.w*u,H=st.h*u;sv.setAttribute('width',W);sv.setAttribute('height',H);let g=`<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#8e9196"/><line x1="0" y1="0" x2="0" y2="8" stroke="#6c6f74" stroke-width="4"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#hatch)" fill-opacity=".55"/>`;
+ for(let x=0;x<=st.w;x+=.5)g+=`<line x1="${x*u}" y1="0" x2="${x*u}" y2="${H}" stroke="#fff" stroke-opacity="${x%5?x%1?.05:.12:.3}"/>`;
+ for(let y=0;y<=st.h;y+=.5)g+=`<line x1="0" y1="${y*u}" x2="${W}" y2="${y*u}" stroke="#fff" stroke-opacity="${y%5?y%1?.05:.12:.3}"/>`;
+ for(let x=0;x<=st.w;x+=5)g+=`<text x="${x*u+3}" y="12" fill="#fff" fill-opacity=".55" font-size="10">${x}m</text>`;
+ st.rooms.forEach((r,i)=>{const x=Math.min(r.x1,r.x2)*u,y=Math.min(r.y1,r.y2)*u,w=Math.abs(r.x2-r.x1)*u,h=Math.abs(r.y2-r.y1)*u;
+  g+=`<g data-k="rooms" data-i="${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#252525" fill-opacity=".95"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${TINT[i%TINT.length]}" stroke="#fff" stroke-opacity=".5" stroke-dasharray="4 3"/>
+  <text x="${x+w/2}" y="${y+16}" text-anchor="middle" fill="#fff" font-weight="700" font-size="${Math.max(11,Math.min(15,u*.6))}">${esc(r.name)}</text></g>`});
+ st.items.forEach((t,i)=>{g+=`<g data-k="items" data-i="${i}"><rect x="${(t.x-.5)*u}" y="${(t.y-.35)*u}" width="${u}" height="${u*.7}" rx="3" fill="#cfd8ea" stroke="#fff"/><text x="${t.x*u}" y="${(t.y+.75)*u}" text-anchor="middle" fill="#fff" font-size="10">${esc(t.name)}</text></g>`});
+ st.walls.forEach((l,i)=>g+=`<line data-k="walls" data-i="${i}" x1="${l.x1*u}" y1="${l.y1*u}" x2="${l.x2*u}" y2="${l.y2*u}" stroke="#fff" stroke-width="${Math.max(4,u*.2)}" stroke-linecap="round"/>`);
+ st.doors.forEach((l,i)=>g+=`<line data-k="doors" data-i="${i}" x1="${l.x1*u}" y1="${l.y1*u}" x2="${l.x2*u}" y2="${l.y2*u}" stroke="#ffb627" stroke-width="${Math.max(5,u*.25)}" stroke-dasharray="6 4"/>`);
+ st.people.forEach((p,i)=>{const c=p.grp==='BGN'?'#4f8cff':'#2fbf71';g+=`<g data-k="people" data-i="${i}"><circle cx="${p.x*u}" cy="${p.y*u}" r="${Math.max(8,u*.35)}" fill="${c}" stroke="#fff" stroke-width="2"/>
+  <text x="${p.x*u}" y="${p.y*u-Math.max(11,u*.45)}" text-anchor="middle" fill="#fff" font-size="11" font-weight="600" paint-order="stroke" stroke="#0b1530" stroke-width="3">${esc(p.name)}</text></g>`});
+ if(drag&&drag.cur){const a=drag.a,b=drag.cur;
+  if(mode==='room')g+=`<rect x="${Math.min(a.x,b.x)*u}" y="${Math.min(a.y,b.y)*u}" width="${Math.abs(b.x-a.x)*u}" height="${Math.abs(b.y-a.y)*u}" fill="#ffffff22" stroke="#ffb627" stroke-dasharray="5 3"/>`;
+  else{g+=`<line x1="${a.x*u}" y1="${a.y*u}" x2="${b.x*u}" y2="${b.y*u}" stroke="${mode==='door'?'#ffb627':'#fff'}" stroke-width="4" stroke-opacity=".7"/>`;
+   const len=Math.hypot(b.x-a.x,b.y-a.y);g+=`<text x="${(a.x+b.x)/2*u}" y="${(a.y+b.y)/2*u-8}" text-anchor="middle" fill="#ffb627" font-size="12" font-weight="700">${len.toFixed(1)} m</text>`}}
+ sv.innerHTML=g;list()}
+function list(){const L=document.getElementById('list');const rows=[...st.rooms.map((r,i)=>['▭ '+r.name,(Math.abs(r.x2-r.x1)*Math.abs(r.y2-r.y1)).toFixed(1)+' m²','rooms',i]),...st.people.map((p,i)=>['👤 '+p.name,p.role,'people',i]),...st.items.map((t,i)=>['🪑 '+t.name,'','items',i]),['Tembok',st.walls.length],['Pintu',st.doors.length]];
+ L.innerHTML=rows.map(r=>`<div><span>${esc(r[0])}</span><i>${esc(r[1])}</i>${r[2]?`<button class="del" data-dk="${r[2]}" data-di="${r[3]}" title="Hapus" style="min-height:0;padding:2px 8px;margin-left:6px">🗑</button>`:''}</div>`).join('');
+ const who=document.getElementById('who'),v=who.value,D=daftar();who.innerHTML=D.map((p,i)=>`<option value="${i}">${st.people.some(q=>q.name===p[0])?'✓ ':''}${esc(p[0])} · ${esc(p[1])}</option>`).join('');who.value=(v&&+v<D.length)?v:0;isiOrang()}
+function daftar(){const L=st.people.map(q=>[q.name,q.role,q.grp||'Mitra']);for(const p of PEOPLE.concat(BARU))if(!L.some(q=>q[0]===p[0]||q[1]===p[1]))L.push(p);return L}
+function out(){document.getElementById('out').value=JSON.stringify({ukuran_m:[st.w,st.h],tembok:st.walls,pintu:st.doors,ruangan:st.rooms,orang:st.people,barang:st.items})}
+const HINT={wall:'Tarik garis dari ujung ke ujung tembok. Garis menempel ke grid 0,5 m dan panjangnya tampil saat ditarik.',room:'Tulis nama dulu, lalu tarik kotak di area ruangannya. Ganti nama ruangan: kosongkan kolom nama, ketuk ruangannya, ubah namanya, lalu tekan Enter.',door:'Tarik garis pendek di atas tembok tempat pintu berada.',
+ person:'Pilih nama, lalu ketuk posisinya. Biru = staf BGN, hijau = tim Mitra.',item:'Pilih barang, lalu ketuk posisinya.',erase:'Ketuk tembok, pintu, ruangan, orang atau barang untuk menghapusnya.',pan:'Geser layar untuk melihat bagian lain denah.'};
+const TITLE={wall:'Tembok',room:'Ruangan',door:'Pintu',person:'Orang',item:'Barang',erase:'Hapus',pan:'Geser layar'};
+function setMode(m){mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));sheet.classList.toggle('pan',m==='pan');
+ document.getElementById('ptitle').textContent=TITLE[m];document.getElementById('phint').textContent=HINT[m];
+ document.getElementById('pRoom').hidden=m!=='room';document.getElementById('pPerson').hidden=m!=='person';document.getElementById('pItem').hidden=m!=='item'}
+const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)};
+sv.addEventListener('pointerdown',e=>{if(mode==='pan')return;e.preventDefault();const p=pos(e);
+ if(mode==='erase'){const t=e.target.closest('[data-k]');if(t){push();st[t.dataset.k].splice(+t.dataset.i,1);save();draw()}return}
+ if(mode==='person'){const d=daftar()[+document.getElementById('who').value];if(!d)return;push();st.people=st.people.filter(q=>q.name!==d[0]);st.people.push({name:d[0],role:d[1],grp:d[2],x:p.x,y:p.y});save();draw();return}
+ if(mode==='item'){push();st.items.push({name:document.getElementById('what').value,x:p.x,y:p.y});save();draw();return}
+ if(mode==='room'&&!document.getElementById('roomName').value.trim()){const r=st.rooms.slice().reverse().find(q=>p.x>=Math.min(q.x1,q.x2)&&p.x<=Math.max(q.x1,q.x2)&&p.y>=Math.min(q.y1,q.y2)&&p.y<=Math.max(q.y1,q.y2));
+  if(r){gantiRuang=r;document.getElementById('roomName').value=r.name;document.getElementById('roomName').focus();toast('Ubah nama di kolom "Nama ruangan", lalu tekan Enter.');return}
+  toast('Isi nama ruangan dulu');document.getElementById('roomName').focus();return}
+ drag={a:p,cur:p};sv.setPointerCapture(e.pointerId);draw()});
+sv.addEventListener('pointermove',e=>{if(!drag)return;let p=pos(e);
+ if(mode!=='room'){const dx=Math.abs(p.x-drag.a.x),dy=Math.abs(p.y-drag.a.y);if(dx<dy*.25)p.x=drag.a.x;else if(dy<dx*.25)p.y=drag.a.y}
+ drag.cur=p;draw()});
+sv.addEventListener('pointerup',()=>{if(!drag)return;const a=drag.a,b=drag.cur;drag=null;
+ if(a.x!==b.x||a.y!==b.y){push();
+  if(mode==='room'){if(Math.abs(b.x-a.x)>=.5&&Math.abs(b.y-a.y)>=.5)st.rooms.push({name:document.getElementById('roomName').value.trim(),x1:a.x,y1:a.y,x2:b.x,y2:b.y});document.getElementById('roomName').value=''}
+  else st[mode==='door'?'doors':'walls'].push({x1:a.x,y1:a.y,x2:b.x,y2:b.y});save()}draw()});
+document.getElementById('tools').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
+document.getElementById('undo').addEventListener('click',()=>{if(!hist.length)return toast('Tidak ada yang bisa diurungkan');st=JSON.parse(hist.pop());save();draw()});
+document.getElementById('zin').addEventListener('click',()=>{zoom=Math.min(3,zoom*1.3);draw()});
+document.getElementById('zout').addEventListener('click',()=>{zoom=Math.max(.5,zoom/1.3);draw()});
+document.getElementById('size').value=st.w+'x'+st.h;
+document.getElementById('size').addEventListener('change',e=>{const[w,h]=e.target.value.split('x').map(Number);push();st.w=w;st.h=h;save();draw()});
+document.getElementById('copy').addEventListener('click',async()=>{out();const t=document.getElementById('out');try{await navigator.clipboard.writeText(t.value);toast('Kode denah tersalin. Tempel ke sel A2 sheet Denah, lalu muat ulang halaman animasi.')}catch(err){t.select();toast('Tekan lama kotak kode, lalu Salin')}});
+let armed=false;document.getElementById('clear').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='Yakin? Ketuk lagi untuk mengosongkan';setTimeout(()=>{armed=false;e.target.textContent='Mulai dari kosong'},3000);return}
+ push();st={w:24,h:18,walls:OUTER(),doors:[],rooms:[],people:[],items:[]};document.getElementById('size').value='24x18';armed=false;e.target.textContent='Mulai dari kosong';save();draw();toast('Denah dikosongkan (bisa diurungkan)')});
+document.getElementById('rec').addEventListener('click',()=>{push();st=JSON.parse(JSON.stringify(REC));document.getElementById('size').value='24x18';save();draw();toast('Denah rekomendasi dimuat. Urungkan untuk kembali.')});
+document.getElementById('impor').addEventListener('click',()=>{const t=document.getElementById('out').value;if(!t.trim())return toast('Tempel dulu kode denah ke kotak kode di atas tombol ini.');try{const p=JSON.parse(t.trim());if(!p.ukuran_m||!p.ruangan)throw 0;push();st={w:p.ukuran_m[0],h:p.ukuran_m[1],walls:p.tembok||[],doors:p.pintu||[],rooms:p.ruangan||[],people:p.orang||[],items:p.barang||[]};const s=document.getElementById('size');if([...s.options].some(o=>o.value===st.w+'x'+st.h))s.value=st.w+'x'+st.h;save();draw();toast('Denah dimuat. Silakan edit, lalu Salin kode denah.')}catch(e){toast('Kode denah tidak valid. Salin ulang dari sel A2 sheet Denah.')}});
+document.getElementById('imp').addEventListener('click',()=>{try{const p=JSON.parse(document.getElementById('inp').value);push();st={w:p.ukuran_m[0],h:p.ukuran_m[1],walls:p.tembok||[],doors:p.pintu||[],rooms:p.ruangan||[],people:p.orang||[],items:p.barang||[]};document.getElementById('size').value=st.w+'x'+st.h;save();draw();toast('Denah dibuka')}catch(e){toast('Kode tidak valid')}});
+const ro=new ResizeObserver(()=>{const w=Math.floor(sheet.parentElement.clientWidth);if(Math.abs(w-baseW)>8){baseW=w;draw()}});ro.observe(sheet.parentElement);baseW=Math.floor(sheet.parentElement.clientWidth);
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;const k=b.dataset.dk,i=+b.dataset.di,it=st[k][i];if(!it)return;push();st[k].splice(i,1);save();draw();toast('Dihapus. Tekan Urungkan untuk membatalkan.')});
+let gantiRuang=null;
+document.getElementById('roomName').addEventListener('keydown',e=>{if(e.key!=='Enter'||!gantiRuang)return;const n=e.target.value.trim();if(n){push();gantiRuang.name=n;save();draw();toast('Nama ruangan diganti: '+n)}gantiRuang=null;e.target.value=''});
+function isiOrang(){const d=daftar()[+document.getElementById('who').value];if(!d)return;document.getElementById('pNama').value=d[0];document.getElementById('pPeran').value=d[1]}
+document.getElementById('who').addEventListener('change',isiOrang);
+document.getElementById('pSimpan').addEventListener('click',()=>{const d=daftar()[+document.getElementById('who').value];if(!d)return;const n=document.getElementById('pNama').value.trim(),r=document.getElementById('pPeran').value.trim()||d[1];if(!n)return toast('Isi nama dulu');
+ const q=st.people.find(x=>x.name===d[0]);if(q){push();q.name=n;q.role=r;save()}else{const b=BARU.find(x=>x[0]===d[0]);if(b){b[0]=n;b[1]=r}else BARU.push([n,r,d[2]])}draw();const D=daftar();document.getElementById('who').value=Math.max(0,D.findIndex(p=>p[0]===n));toast('Disimpan: '+n+' · '+r)});
+document.getElementById('pTambah').addEventListener('click',()=>{const n=document.getElementById('pNama').value.trim(),r=document.getElementById('pPeran').value.trim();if(!n||!r)return toast('Isi Nama dan Peran dulu');if(daftar().some(p=>p[0]===n))return toast('Nama itu sudah ada di daftar');
+ BARU.push([n,r,/kepala|ahli gizi|akuntan/i.test(r)?'BGN':'Mitra']);draw();const D=daftar();document.getElementById('who').value=D.findIndex(p=>p[0]===n);isiOrang();toast('Sekarang ketuk posisi '+n+' di denah.')});
+document.getElementById('pHapus').addEventListener('click',()=>{const d=daftar()[+document.getElementById('who').value];if(!d)return;const i=st.people.findIndex(x=>x.name===d[0]);
+ if(i>=0){push();st.people.splice(i,1);save()}const bi=BARU.findIndex(x=>x[0]===d[0]);if(bi>=0)BARU.splice(bi,1);const pi=PEOPLE.findIndex(x=>x[0]===d[0]);if(pi>=0)PEOPLE.splice(pi,1);draw();toast(d[0]+' dihapus. Tekan Urungkan untuk membatalkan.')});
+setMode('wall');out();draw();
+
+
+}
+</script></body></html>
